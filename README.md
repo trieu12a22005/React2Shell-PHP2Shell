@@ -51,6 +51,10 @@ npm install).
 
 ## 2. Kiến trúc
 
+Portal hỗ trợ **hai chế độ deploy**:
+
+### Chế độ A — Docker (mặc định, cách nhanh nhất)
+
 ```mermaid
 flowchart LR
     U[Browser :8080] --> P[portal<br/>node:20-alpine]
@@ -61,6 +65,29 @@ flowchart LR
 
 Chỉ portal lộ port; 3 backend nằm trong network nội bộ compose.
 
+### Chế độ B — Bare-metal trên host (không Docker, RCE chạm filesystem thật)
+
+```mermaid
+flowchart LR
+    U[Browser :8080] --> PS[systemd cve-portal<br/>node :8080]
+    PS -->|"POST /action"| RS[systemd cve-rsc<br/>node rsdw 19.1.1 :4001<br/>user www-data]
+    PS -->|"multipart OOM"| AP[Apache vhost :8082]
+    AP -->|"fastcgi Unix sock"| FPM[systemd php84-fpm<br/>PHP 8.4.26 upstream<br/>build from source]
+```
+
+Bare-metal để **RCE thực thi bằng user thật trên filesystem thật của host**
+(`www-data`) — chứng minh đúng mô hình nạn nhân thực tế. Các bước chính
+(scripts đầy đủ trong `deploy/host/`):
+
+1. `setup-host-lab.sh` — systemd unit cho portal + RSC, docroot PHP
+2. `build-php84.sh` — build PHP **8.4.26 upstream** (Ubuntu đã backport patch vào gói 8.3.x → không vulnerable được)
+3. `fixfpm.sh` — FPM pool `listen.owner=www-data`, `pm.max_children=20`
+4. `fixproxy2.sh` — **`ProxyPassMatch`** thay vì `SetHandler` (Apache `SetHandler proxy:fcgi` nuốt POST body → `raw_len=0`)
+5. Portal gửi `Buffer` + `content-length` rõ (không chunked) — Apache mới forward 19MB body
+6. Verdict PHP: **HTTP 503 + `Broken pipe sending stdin`** trong Apache log = FPM OOM-abort = vulnerable
+
+### Cấu trúc file
+
 ```
 cve-multi-lab/
 ├── docker-compose.yml
@@ -68,16 +95,21 @@ cve-multi-lab/
 ├── portal/                    # UI DVWA + API điều phối
 │   ├── server.js
 │   └── public/index.html
-└── labs/
-    ├── react2shell/           # CVE-2025-55182
-    │   ├── server.js          #   POST /action (Flight endpoint) + /stats
-    │   ├── Dockerfile         #   ARG REACT_VERSION 19.1.1 | 19.1.2
-    │   └── Dockerfile.prebuilt  # khi container không resolve được npm registry
-    └── php2shell/             # CVE-2026-109618
-        ├── Dockerfile         #   ARG PHP_BASE
-        ├── start.sh
-        ├── lab.ini            #   memory_limit=16M, post_max_size=1M
-        └── app/index.php      #   ghi /tmp/boot_marker.log
+├── labs/
+│   ├── react2shell/           # CVE-2025-55182
+│   │   ├── server.js          #   POST /action (Flight endpoint) + /stats
+│   │   ├── Dockerfile         #   ARG REACT_VERSION 19.1.1 | 19.1.2
+│   │   └── Dockerfile.prebuilt  # khi container không resolve được npm registry
+│   └── php2shell/             # CVE-2026-109618
+│       ├── Dockerfile         #   ARG PHP_BASE
+│       ├── start.sh
+│       ├── lab.ini            #   memory_limit=16M, post_max_size=1M
+│       └── app/index.php      #   ghi /tmp/boot_marker.log
+└── deploy/host/               # bare-metal scripts (Ubuntu 24.04 + Apache)
+    ├── setup-host-lab.sh
+    ├── build-php84.sh
+    ├── fixfpm.sh / fixproxy2.sh
+    └── smoke.sh
 ```
 
 ## 3. Cơ chế khai thác
