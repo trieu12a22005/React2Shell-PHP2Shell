@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CVE-2025-55182 · React2Shell Lab</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#121826; --panel2:#0f1522; --line:#1f2a3d;
+    --txt:#e6edf7; --muted:#8ea0bf; --red:#ff5c6e; --grn:#3ee09a; --amb:#ffb454; --blu:#5aa7ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#14203a 0%,var(--bg) 55%);color:var(--txt);font:15px/1.6 "Segoe UI",system-ui,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#ff5c6e,#a13bff);display:grid;place-items:center;font-size:24px}
+  h1{margin:0;font-size:24px;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .badges{margin-left:auto;display:flex;gap:8px}
+  .pill{padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);background:var(--panel)}
+  .pill.hot{color:var(--red);border-color:#5a2331;background:#2a1218}
+  .pill.ok{color:var(--grn);border-color:#1d4d38;background:#0f2a1f}
+  .grid{display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:15px;color:var(--blu);display:flex;gap:8px;align-items:center}
+  .card h2 span.n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#16223a;font-size:12px;color:var(--txt)}
+  button{font:inherit;cursor:pointer}
+  .btn{background:linear-gradient(135deg,#ff5c6e,#c43bff);color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:600;font-size:15px;width:100%;box-shadow:0 6px 22px -8px #ff5c6e88;transition:.15s}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+  .btn[disabled]{opacity:.6;cursor:wait;transform:none}
+  pre{margin:0;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;font:12.5px/1.55 Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow:auto;color:#c9d6ee}
+  .verdict{display:none;margin-top:14px;padding:12px 16px;border-radius:10px;font-weight:600}
+  .verdict.vuln{display:block;background:#2a1218;border:1px solid #5a2331;color:var(--red)}
+  .verdict.safe{display:block;background:#0f2a1f;border:1px solid #1d4d38;color:var(--grn)}
+  .verdict.warn{display:block;background:#2b2412;border:1px solid #5c4c22;color:var(--amb)}
+  .steps{list-style:none;margin:0;padding:0}
+  .steps li{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed #182234;color:var(--muted)}
+  .steps li:last-child{border:0}
+  .steps b{color:var(--txt);font-weight:600}
+  .steps .t{font:12px Consolas,monospace;color:var(--amb);background:#121a2b;padding:2px 7px;border-radius:5px;min-width:52px;text-align:center;height:fit-content}
+  code.inl{background:#16223a;padding:1px 6px;border-radius:5px;font:12px Consolas,monospace;color:#ffc9d4}
+  .kv{font:12px Consolas,monospace;color:var(--muted)}
+  .kv b{color:#7fd5ff}
+  .flow{margin-top:10px;font:12.5px Consolas,monospace;color:#9fb4d8;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto}
+  .flow b{color:var(--amb)}
+  footer{margin-top:30px;color:#5b6c8a;font-size:12.5px;text-align:center}
+  .logline{color:#9fe8c4}
+  .errline{color:#ff9aa5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🔥</div>
+    <div>
+      <h1>CVE-2025-55182 · React2Shell Lab</h1>
+      <div class="sub">Pre-auth RCE trong Flight deserializer (<code class="inl">react-server-dom-webpack</code>) · CVSS 10.0 · <b style="color:#ff5c6e">LOCAL STUDY ONLY</b></div>
+    </div>
+    <div class="badges">
+      <span class="pill" id="pill-ver">rsdw —</span>
+      <span class="pill" id="pill-state">…</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2><span class="n">1</span> Bắn PoC (benign — chỉ <code class="inl">console.log</code>)</h2>
+        <button class="btn" id="fire" onclick="fire()">🚀 Fire PoC → POST /action</button>
+        <div class="verdict" id="verdict"></div>
+        <h2 style="margin-top:18px"><span class="n">2</span> Kết quả server</h2>
+        <pre id="out">Nhấn nút để chạy payload qua Flight decoder…</pre>
+      </div>
+
+      <div class="card">
+        <h2><span class="n">3</span> Payload Flight dùng cho PoC</h2>
+        <pre id="payload-box">…</pre>
+        <div class="flow"><b>$@x</b> → re-enter parser · <b>.then</b> → thenable unwrap (re-entry) · <b>_response</b> → chạm internal fields · <b>$3:constructor:constructor</b> → leo prototype tới <b>Function</b> · <b>_prefix</b> → được gọi bằng Function ⇒ <b>RCE</b></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2><span class="n">i</span> Trạng thái server</h2>
+        <div class="kv" id="status-box">loading…</div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button id="sw-vuln" style="flex:1;background:#2a1218;color:var(--red);border:1px solid #5a2331;border-radius:9px;padding:9px 0;font-weight:600" onclick="swap('vulnerable')">⚠ Chuyển sang vulnerable</button>
+          <button id="sw-patch" style="flex:1;background:#0f2a1f;color:var(--grn);border:1px solid #1d4d38;border-radius:9px;padding:9px 0;font-weight:600" onclick="swap('patched')">🛡 Chuyển sang patched</button>
+        </div>
+        <div class="kv" id="swap-msg" style="margin-top:8px;color:#5b6c8a">Dùng nút trên để hot-swap react-server-dom-webpack 19.1.1 ↔ 19.1.2 (tự npm install), rồi Fire PoC lại.</div>
+      </div>
+      <div class="card">
+        <h2><span class="n">⚙</span> Chuỗi gadget</h2>
+        <ul class="steps">
+          <li><span class="t">$@x</span><span><b>Chunk re-entry</b> — parser cho phép tái-enter với object attacker kiểm soát</span></li>
+          <li><span class="t">then</span><span><b>Thenable unwrap</b> — JS runtime tự gọi .then() → tái-enter decoder</span></li>
+          <li><span class="t">_response</span><span><b>Internal leak</b> — point the fake chunk về Flight response thật</span></li>
+          <li><span class="t">ctor:ctor</span><span><b>Prototype walk</b> — <code class="inl">[].constructor.constructor</code> = <b>Function</b></span></li>
+          <li><span class="t">_prefix</span><span><b>Function call</b> — decoder gọi Function với chuỗi attacker ⇒ <b style="color:var(--red)">RCE</b></span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2><span class="n">🛡</span> Fix</h2>
+        <ul class="steps" style="color:var(--muted)">
+          <li>⬆ <b>react / rsdw</b> → 19.0.1 / <b>19.1.2</b> / 19.2.1</li>
+          <li>⬆ <b>next</b> → 15.1.12 / 16.0.11 / 16.1.5…</li>
+          <li>🚫 Đừng chỉ dựa vào WAF</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>CVE-2025-55182 study lab · CVE đi kèm: CVE-2025-55184 / 67779 (DoS) · 55183 (src-exposure) · CVE-2026-23864 (DoS)<br/>Chỉ dùng trong mạng cách ly.</footer>
+</div>
+
+<script>
+async function loadStatus(){
+  const s = await (await fetch('/status')).json();
+  document.getElementById('pill-ver').textContent = 'rsdw ' + s.react_server_dom_webpack;
+  const pill = document.getElementById('pill-state');
+  pill.textContent = s.known_vulnerable ? '⚠ KNOWN-VULNERABLE' : '✔ patched';
+  pill.className = 'pill ' + (s.known_vulnerable ? 'hot' : 'ok');
+  document.getElementById('payload-box').textContent = JSON.stringify(s.payload, null, 2);
+  document.getElementById('status-box').innerHTML =
+    '<div><b>react-server-dom-webpack</b> = ' + s.react_server_dom_webpack + '</div>' +
+    '<div><b>known_vulnerable</b> = ' + (s.known_vulnerable ? 'true' : 'false') + '</div>' +
+    '<div><b>port</b> = ' + s.port + '</div>' +
+    '<div style="margin-top:8px;color:#5b6c8a">' + s.note + '</div>';
+}
+
+async function fire(){
+  const btn = document.getElementById('fire');
+  const out = document.getElementById('out');
+  const v = document.getElementById('verdict');
+  btn.disabled = true; btn.textContent = '⏳ Đang decode…'; 
+  out.textContent = 'sending payload…';
+  v.className = 'verdict'; v.style.display='none';
+  try {
+    const r = await fetch('/fire');
+    const j = await r.json();
+    out.textContent =
+      '→ ' + (j.rce_triggered ? '✅ RCE TRIGGERED' : '⛔ không trigger') + '\n\n' +
+      (j.decode_error ? 'decode_error: ' + j.decode_error + '\n\n' : '') +
+      (j.decoded_preview ? 'decoded_preview:\n' + j.decoded_preview + '\n\n' : '') +
+      'server console_log:\n' + j.console_log.map(l => '  ' + l).join('\n');
+    if (j.rce_triggered){
+      v.className = 'verdict vuln';
+      v.textContent = '💥 RCE trong server process — console.log của payload đã thực thi. Đúng cơ chế CVE-2025-55182.';
+    } else if (j.vulnerable_build === false){
+      v.className = 'verdict safe';
+      v.textContent = '🛡 Bản đã vá (' + j.rsdw_version + ') chặn gadget — payload chỉ decode thành data thường.';
+    } else {
+      v.className = 'verdict warn';
+      v.textContent = '⚠ Gadget không bắn được trên bản này.';
+    }
+  } catch(e){
+    out.textContent = 'Lỗi: ' + e.message;
+  }
+  btn.disabled = false; btn.textContent = '🚀 Fire PoC → POST /action';
+}
+
+async function swap(mode){
+  const msg = document.getElementById('swap-msg');
+  document.getElementById('sw-'+(mode==='patched'?'vuln':'patch')).disabled = true;
+  msg.textContent = mode === 'patched'
+    ? '⏳ npm install react@19.1.2 + rsdw@19.1.2 — chờ chút…'
+    : '⏳ npm install react@19.1.1 + rsdw@19.1.1 — chờ chút…';
+  try {
+    const r = await (await fetch('/swap?mode=' + mode)).json();
+    if (r.ok){
+      msg.innerHTML = '✅ Swapped ⇒ <b style="color:#7fd5ff">rsdw ' + r.rsdw_version + '</b> (known_vulnerable: ' + r.known_vulnerable + ')';
+      await loadStatus();
+    } else {
+      msg.textContent = '❌ Swap lỗi: ' + r.error;
+    }
+  } catch(e){ msg.textContent = '❌ ' + e.message; }
+  document.getElementById('sw-'+(mode==='patched'?'vuln':'patch')).disabled = false;
+}
+
+loadStatus();
+</script>
+</body>
+</html>

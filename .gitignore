@@ -1,0 +1,22 @@
+# Secrets — KHONG bao gio commit
+.env
+*.env
+!.env.example
+
+# Dependencies / build
+node_modules/
+.next/
+coverage/
+
+# Containers / phat sinhs
+*.log
+*.pid
+
+# Output dong goi
+*.zip
+*.tar
+*.tar.gz
+
+# OS / editor
+Thumbs.db
+.DS_Store

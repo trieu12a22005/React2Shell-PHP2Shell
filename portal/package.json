@@ -1,0 +1,8 @@
+{
+  "name": "cve-multi-lab-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DVWA-style portal for CVE-2025-55182 and CVE-2026-109618 (local study only)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" }
+}

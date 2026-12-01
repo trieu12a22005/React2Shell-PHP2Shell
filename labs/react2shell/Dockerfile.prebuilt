@@ -1,0 +1,18 @@
+# Dung khi may build KHONG co DNS ra registry.npmjs.org:
+#   npm install tren host (co DNS) -> image chi COPY node_modules co san.
+#
+#   cd labs/react2shell && npm install --no-audit --no-fund
+#   REACT_DOCKERFILE=Dockerfile.prebuilt docker compose build react2shell
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package.json ./
+COPY node_modules ./node_modules
+COPY server.js ./
+COPY public ./public
+
+ENV PORT=4001
+EXPOSE 4001
+
+CMD ["npm", "start"]

@@ -1,0 +1,15 @@
+{
+  "name": "cve-2025-55182-deploy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone vulnerable React Flight endpoint for LOCAL CVE-2025-55182 study only",
+  "scripts": {
+    "start": "node --conditions=react-server server.js"
+  },
+  "dependencies": {
+    "busboy": "1.6.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "react-server-dom-webpack": "19.1.1"
+  }
+}

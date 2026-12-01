@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CVE Lab — React2Shell &amp; PHP2Shell</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121821;
+    --panel-2: #172029;
+    --line: #243040;
+    --text: #d7e2ee;
+    --muted: #8296ab;
+    --accent: #4aa8ff;
+    --bad: #ff5f6d;
+    --good: #33d17a;
+    --warn: #f5a623;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .app { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+
+  /* ---------- sidebar ---------- */
+  aside {
+    background: var(--panel); border-right: 1px solid var(--line);
+    padding: 18px 14px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #ff5f6d, #4aa8ff); font-weight: 800; color: #0b0f14;
+  }
+  .brand h1 { font-size: 15px; margin: 0; letter-spacing: .2px; }
+  .brand small { color: var(--muted); font-size: 11px; }
+  .nav-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; padding: 8px 8px 0; }
+  .lab-item {
+    width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent;
+    background: var(--panel-2); color: var(--text); border-radius: 10px;
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .lab-item:hover { border-color: var(--line); }
+  .lab-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(74,168,255,.25) inset; }
+  .lab-item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lab-item .name { font-weight: 650; }
+  .lab-item .cve { color: var(--muted); font-size: 11.5px; font-family: ui-monospace, Consolas, monospace; }
+  .badge { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .badge.vuln { color: #ffd7da; background: rgba(255,95,109,.16); border-color: rgba(255,95,109,.45); }
+  .badge.patched { color: #d6ffe8; background: rgba(51,209,122,.14); border-color: rgba(51,209,122,.45); }
+  .sidebar-foot { margin-top: auto; color: var(--muted); font-size: 11px; padding: 0 8px; }
+
+  /* ---------- main ---------- */
+  main { padding: 26px 30px 60px; max-width: 1100px; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+  .head h2 { margin: 0 0 6px; font-size: 24px; }
+  .head .sub { color: var(--muted); font-size: 13px; }
+  .sev { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 4px 9px; border-radius: 7px; background: rgba(255,95,109,.16); color: #ffd7da; border: 1px solid rgba(255,95,109,.45); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 18px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 650; }
+
+  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 6px 14px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+  .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .seg button.on.vulnerable { background: rgba(255,95,109,.18); color: #ffd7da; }
+  .seg button.on.patched { background: rgba(51,209,122,.16); color: #d6ffe8; }
+  .btn {
+    border: 1px solid rgba(74,168,255,.45); background: rgba(74,168,255,.14); color: #cfe8ff;
+    padding: 10px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 650; cursor: pointer;
+  }
+  .btn:hover { background: rgba(74,168,255,.22); }
+  .btn:disabled { opacity: .55; cursor: progress; }
+
+  .verdict { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); }
+  .verdict .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+  .verdict.bad { border-color: rgba(255,95,109,.45); background: rgba(255,95,109,.1); }
+  .verdict.bad .dot { background: var(--bad); box-shadow: 0 0 12px rgba(255,95,109,.7); }
+  .verdict.good { border-color: rgba(51,209,122,.4); background: rgba(51,209,122,.08); }
+  .verdict.good .dot { background: var(--good); }
+  .verdict.warn { border-color: rgba(245,166,35,.4); background: rgba(245,166,35,.08); }
+  .verdict.warn .dot { background: var(--warn); }
+  .verdict strong { display: block; font-size: 15px; }
+  .verdict span { color: var(--muted); font-size: 12.5px; }
+
+  pre { background: #0a0e13; border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; font-size: 12px; max-height: 320px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="logo">CV</div>
+      <div>
+        <h1>CVE Lab</h1>
+        <small>DVWA-style · local only</small>
+      </div>
+    </div>
+    <div class="nav-label">Vulnerabilities</div>
+    <div id="labList"></div>
+    <div class="sidebar-foot">
+      Mỗi lab có 2 mức: <span class="mono">vulnerable</span> / <span class="mono">patched</span>.
+      Bấm <b>Fire PoC</b> để chạy payload benign.
+    </div>
+  </aside>
+
+  <main>
+    <div class="head">
+      <div>
+        <h2 id="title">Đang tải…</h2>
+        <div class="sub" id="subtitle"></div>
+      </div>
+      <div class="sev" id="sev" hidden></div>
+    </div>
+
+    <div class="card">
+      <h3>Thông tin lab</h3>
+      <dl class="kv" id="info"></dl>
+      <div class="controls">
+        <div class="seg" id="modeSeg">
+          <button data-mode="vulnerable">⚠ Vulnerable</button>
+          <button data-mode="patched">🛡 Patched</button>
+        </div>
+        <button class="btn" id="fireBtn">🚀 Fire PoC</button>
+        <span id="status" class="hint"></span>
+      </div>
+      <div class="controls" id="execRow">
+        <label class="hint" for="execCmd">RCE thật (chỉ lab):</label>
+        <input id="execCmd" class="mono" style="flex:1;min-width:260px;background:#0a0e13;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12.5px" value="id; hostname; uname -a; cat /etc/hostname">
+        <button class="btn" id="execBtn" style="border-color:rgba(255,95,109,.5);background:rgba(255,95,109,.16);color:#ffd7da">▶ Chạy lệnh (RCE)</button>
+      </div>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <div class="card">
+      <h3>Kết quả</h3>
+      <div class="verdict" id="verdict">
+        <div class="dot"></div>
+        <div>
+          <strong>Chưa chạy</strong>
+          <span>Bấm “Fire PoC” để bắt đầu.</span>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <dl class="kv" id="evidence" style="display:none"></dl>
+      </div>
+      <details style="margin-top:12px" open id="rawRequestWrap" hidden>
+        <summary>Payload gửi lên server (raw HTTP request)</summary>
+        <pre id="rawRequest"></pre>
+      </details>
+      <details style="margin-top:12px" hidden id="rawWrap">
+        <summary>Raw JSON — portal trả về browser (không phải response của server đích)</summary>
+        <pre id="raw"></pre>
+      </details>
+    </div>
+  </main>
+</div>
+
+<script>
+const HINTS = {
+  react2shell:
+    'Portal gui POST /action that qua HTTP (khong phai server tu ban): 5 field Flight ' +
+    '$@x tai nhap parser, then unwrap fake Chunk, $3:constructor:constructor leo prototype ' +
+    'toi Function, _prefix chua code. Xem "Payload gui len server" o ket qua.',
+  php2shell:
+    'Portal gui multipart that: khong Content-Length dung duoc + vo so header / empty file control / ' +
+    'ten field long nhau -> OOM trong php_request_startup -> longjmp bo cleanup -> mod_php van chay ' +
+    'shutdown tren state nua voi. Day la tien de RCE, khong phai shell.',
+};
+
+let labs = [];
+let current = null;
+let busy = false;
+let lastSig = '';
+let lastRenderedLab = null;
+
+const $ = (id) => document.getElementById(id);
+
+function badge(lab) {
+  if (!lab.reachable) return '<span class="badge">offline</span>';
+  return lab.known_vulnerable
+    ? '<span class="badge vuln">vulnerable</span>'
+    : '<span class="badge patched">patched</span>';
+}
+
+function renderSidebar() {
+  $('labList').innerHTML = labs.map((l) => `
+    <button class="lab-item ${current === l.id ? 'active' : ''}" data-id="${l.id}">
+      <div class="top">
+        <span class="name">${l.name}</span>
+        ${badge(l)}
+      </div>
+      <span class="cve">${l.cve}</span>
+    </button>
+  `).join('');
+  $('labList').querySelectorAll('.lab-item').forEach((b) => {
+    b.onclick = () => selectLab(b.dataset.id);
+  });
+}
+
+function renderDetail(lab) {
+  if (lastRenderedLab !== lab.id) {
+    resetResult();
+    lastRenderedLab = lab.id;
+  }
+  $('title').textContent = `${lab.name} — ${lab.cve}`;
+  $('subtitle').textContent = lab.kind || '';
+  $('sev').hidden = !lab.severity;
+  $('sev').textContent = lab.severity || '';
+  $('hint').textContent = HINTS[lab.id] || '';
+
+  const rows = [
+    ['CVE', lab.cve],
+    ['Mức độ', lab.severity || '—'],
+    ['Loại', lab.kind || '—'],
+    ['Phiên bản', lab.version || '?'],
+    ['Stack', lab.note || '—'],
+    ['Trạng thái', lab.reachable ? 'online' : 'offline'],
+  ];
+  $('info').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join('');
+
+  document.querySelectorAll('#modeSeg button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.mode === lab.mode);
+    b.classList.toggle('vulnerable', b.dataset.mode === 'vulnerable');
+    b.classList.toggle('patched', b.dataset.mode === 'patched');
+  });
+
+  if (!lab.reachable) setStatus('Lab không phản hồi — kiểm tra container.', 'warn');
+  else setStatus('');
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function setStatus(msg, kind) {
+  const el = $('status');
+  el.textContent = msg || '';
+  el.style.color = kind === 'warn' ? 'var(--warn)' : kind === 'bad' ? 'var(--bad)' : 'var(--muted)';
+}
+
+function resetResult() {
+  const v = $('verdict');
+  v.className = 'verdict';
+  v.innerHTML = '<div class="dot"></div><div><strong>Chưa chạy</strong>' +
+    '<span>Bấm “Fire PoC” để bắt đầu.</span></div>';
+  $('evidence').style.display = 'none';
+  $('evidence').innerHTML = '';
+  $('rawWrap').hidden = true;
+  $('raw').textContent = '';
+  $('rawRequestWrap').hidden = true;
+  $('rawRequest').textContent = '';
+  setStatus('');
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+async function loadLabs(silent) {
+  try {
+    const j = await api('/api/labs');
+    labs = j.labs;
+    if (!current) current = labs[0] && labs[0].id;
+
+    // Chi render lai khi du lieu thuc su doi -> khong pha click cua nguoi dung.
+    const sig = JSON.stringify(labs.map((l) => [l.id, l.mode, l.version, l.known_vulnerable, l.reachable]));
+    if (silent && sig === lastSig) return;
+    lastSig = sig;
+
+    renderSidebar();
+    const lab = labs.find((l) => l.id === current) || labs[0];
+    if (lab) renderDetail(lab);
+  } catch (e) {
+    if (silent) return;
+    $('title').textContent = 'Portal lỗi';
+    $('subtitle').textContent = e.message;
+  }
+}
+
+async function selectLab(id) {
+  if (busy) return;
+  current = id;
+  const cached = labs.find((l) => l.id === id);
+  if (cached) renderDetail(cached);
+  renderSidebar();
+  try {
+    const fresh = await api(`/api/labs/${id}`);
+    const i = labs.findIndex((l) => l.id === id);
+    if (i >= 0) labs[i] = fresh;
+    if (current === id) renderDetail(fresh);
+    renderSidebar();
+  } catch (e) {
+    setStatus(e.message, 'bad');
+  }
+}
+
+async function switchMode(mode) {
+  if (busy || !current) return;
+  const lab = labs.find((l) => l.id === current);
+  if (lab && lab.mode === mode) return;
+  busy = true;
+  setBusy(true);
+  setStatus(mode === 'patched' ? 'Đang cài bản vá (có thể 30–60s)…' : 'Đang quay lại bản dính…');
+  try {
+    const j = await api(`/api/labs/${current}/mode`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode }),
+    });
+    setStatus(`Đã chuyển sang ${mode}${j.version ? ' (' + j.version + ')' : ''}.`, j.ok ? undefined : 'warn');
+    await loadLabs();
+  } catch (e) {
+    setStatus('Đổi mức thất bại: ' + e.message, 'bad');
+  } finally {
+    busy = false;
+    setBusy(false);
+  }
+}
+
+async function fire(execCmd) {
+  if (busy || !current) return;
+  busy = true;
+  setBusy(true);
+  setStatus(execCmd ? 'Đang chạy lệnh trong lab…' : 'Đang bắn payload…');
+  const t0 = performance.now();
+  try {
+    const payload = execCmd
+      ? { mode: 'exec', cmd: execCmd }
+      : { mode: 'marker' };
+    const j = await api(`/api/labs/${current}/fire`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    renderResult(j);
+    setStatus(`Xong sau ${Math.round(performance.now() - t0)}ms.`);
+  } catch (e) {
+    renderResult({ verdict: 'ERROR', headline: 'Lỗi', summary: e.message, evidence: {} });
+    setStatus('Fire thất bại: ' + e.message, 'bad');
+  } finally {
+    busy = false;
+    setBusy(false);
+  }
+}
+
+function renderResult(j) {
+  const v = $('verdict');
+  v.className = 'verdict';
+  let kind = 'warn';
+  if (j.verdict === 'VULNERABLE') kind = 'bad';
+  else if (j.verdict === 'PATCHED') kind = 'good';
+  v.classList.add(kind);
+  v.innerHTML = `
+    <div class="dot"></div>
+    <div>
+      <strong>${escapeHtml(j.headline || j.verdict || '')}</strong>
+      <span>${escapeHtml(j.summary || '')}</span>
+    </div>`;
+
+  const ev = j.evidence || {};
+  const entries = Object.entries(ev).filter(([, val]) => val !== undefined && val !== null);
+  const box = $('evidence');
+  if (entries.length) {
+    box.style.display = 'grid';
+    box.innerHTML = entries.map(([k, val]) => {
+      const text = typeof val === 'object' ? JSON.stringify(val) : String(val);
+      return `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(text.slice(0, 900))}</dd>`;
+    }).join('');
+  } else {
+    box.style.display = 'none';
+  }
+
+  $('rawWrap').hidden = false;
+  $('raw').textContent = JSON.stringify(j, null, 2);
+
+  const rw = $('rawRequestWrap');
+  if (j.raw_request) {
+    rw.hidden = false;
+    $('rawRequest').textContent = j.raw_request;
+  } else {
+    rw.hidden = true;
+    $('rawRequest').textContent = '';
+  }
+}
+
+function setBusy(b) {
+  $('fireBtn').disabled = b;
+  $('execBtn').disabled = b;
+  $('fireBtn').innerHTML = b ? '<span class="spinner"></span> Đang chạy…' : '🚀 Fire PoC';
+  $('execBtn').innerHTML = b ? '<span class="spinner"></span> Đang chạy…' : '▶ Chạy lệnh (RCE)';
+  document.querySelectorAll('#modeSeg button').forEach((x) => (x.disabled = b));
+}
+
+document.querySelectorAll('#modeSeg button').forEach((b) => {
+  b.onclick = () => switchMode(b.dataset.mode);
+});
+$('fireBtn').onclick = () => fire(null);
+$('execBtn').onclick = () => {
+  const cmd = ($('execCmd').value || '').trim();
+  if (!cmd) { setStatus('Nhập lệnh trước.', 'warn'); return; }
+  fire(cmd);
+};
+
+loadLabs();
+setInterval(() => { if (!busy) loadLabs(true); }, 15000);
+</script>
+</body>
+</html>
