@@ -33,7 +33,10 @@ npm install).
 | Nút | Làm gì |
 |---|---|
 | **🚀 Fire PoC** | Gửi payload qua HTTP thật tới lab, hiện raw request + verdict |
-| **▶ Chạy lệnh (RCE)** *(React2Shell)* | Gadget gọi `child_process.execSync()` trong container, **trả stdout thật** về UI |
+| **▶ Execute / ▶ Gửi payload JS** *(React2Shell)* | Gõ lệnh shell hoặc JS payload → chạy thật trong container, stdout hiện trong terminal |
+| **▶ Execute** *(React2Shell)* | Gõ lệnh vào ô `lab $` → gadget gọi `child_process.execSync()` trong container, **stdout thật hiện ngay trong ô terminal** |
+| **▶ Gửi payload JS** *(React2Shell, nâng cao)* | Tự tay viết `_prefix` JS nguyên văn — mọi console.log của bạn hiện trong terminal |
+| **🚀 Fire PoC (marker)** | Payload gốc in `7*7+1=50`, để đối chiếu với bản vá |
 | **⚠ Vulnerable / 🛡 Patched** | Đổi phiên bản (React qua npm hot-swap, PHP đổi container) |
 | **“Payload gửi lên server”** | Xem nguyên văn bytes đã gửi (`POST /action`, `POST /`) |
 
