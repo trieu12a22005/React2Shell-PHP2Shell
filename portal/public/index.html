@@ -141,6 +141,7 @@
       <!-- Terminal RCE — gõ lệnh, bấm 1 nút (React2Shell) -->
       <div id="rceBox" style="margin-top:14px">
         <h3 style="color:var(--bad)">Command Execution (RCE)</h3>
+        <p class="hint" style="margin:0 0 8px">CWD của process là <code class="mono">/opt/cve-multi-lab/labs/react2shell</code> (chạy bằng <span class="mono">www-data</span>) — file khác trên host dùng <b>đường dẫn tuyệt đối</b>, ví dụ <span class="mono">cat /var/www/cvelab/secret.txt</span></p>
         <div class="controls">
           <span class="mono" style="color:var(--good);padding:8px 0">lab $</span>
           <input id="execCmd" class="mono" spellcheck="false"
